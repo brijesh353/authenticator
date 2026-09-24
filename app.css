@@ -1,0 +1,273 @@
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --text: #16181d;
+  --muted: #6b7280;
+  --border: #dfe3ea;
+  --accent: #2f6fed;
+  --accent-text: #ffffff;
+  --danger: #c02626;
+  --ok: #128a52;
+  --warn: #c2700a;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --surface: #1c1f25;
+    --surface-2: #242830;
+    --text: #e8eaee;
+    --muted: #99a1ae;
+    --border: #2d323b;
+    --accent: #5b8dff;
+    --accent-text: #0b0d10;
+    --danger: #ff6b6b;
+    --ok: #4ad295;
+    --warn: #f0a94a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* Several containers below set display:flex, which would otherwise beat the
+   user-agent rule for [hidden]. */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  width: 380px;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+}
+
+body.tabbed {
+  width: auto;
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 0 16px;
+}
+
+/* The side panel is resizable, so nothing here may assume the popup's 380px.
+   The header stays put and <main> does the scrolling, so sticky elements
+   inside it are positioned against a container that actually scrolls. */
+body.panel {
+  width: auto;
+  min-width: 0;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+body.panel main { overflow-y: auto; }
+body.panel .account { gap: 6px; padding: 10px; }
+body.panel .account-code { font-size: clamp(15px, 5vw, 21px); }
+body.panel .row-buttons button { min-width: 0; }
+body.panel .grid-3 { grid-template-columns: 1fr; }
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button:hover { background: var(--surface-2); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+button.primary:hover { filter: brightness(1.08); }
+button.wide { width: 100%; }
+button.danger-btn { color: var(--danger); border-color: var(--danger); background: transparent; }
+.link-btn { background: none; border: none; padding: 0; color: var(--muted); }
+.link-btn:hover { background: none; color: var(--text); }
+
+input, select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+label input, label select, label textarea { margin-top: 4px; color: var(--text); }
+kbd {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+/* Top bar */
+.topbar {
+  display: flex;
+  flex: 0 0 auto; /* a flex item, and must not be squashed by the content below */
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.logo { width: 20px; height: 20px; fill: var(--accent); stroke: none; }
+.logo .cut { fill: var(--surface); }
+.logo .cut-stroke { stroke: var(--surface); stroke-width: 2; fill: none; stroke-linecap: round; }
+.topbar-actions { display: flex; gap: 4px; }
+.icon-btn { padding: 6px; border: none; background: none; line-height: 0; border-radius: 8px; }
+.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn:hover { background: var(--surface-2); }
+.icon-btn:hover svg { stroke: var(--text); }
+
+main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.view { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 12px; gap: 12px; }
+.view[hidden] { display: none; }
+
+.subhead { display: flex; align-items: baseline; gap: 10px; }
+.subhead h2 { font-size: 15px; margin: 0; }
+
+.centered { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px 12px; }
+.centered h2 { margin: 0; font-size: 16px; }
+.centered p { margin: 0; color: var(--muted); }
+.centered form { width: 100%; max-width: 280px; }
+.big-icon { width: 40px; height: 40px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+
+/* Account list */
+.search-row { position: sticky; top: 0; }
+.accounts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; }
+.account {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.account.copied { border-color: var(--ok); }
+.account-main { min-width: 0; cursor: pointer; }
+.account-issuer { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-name { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 21px;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  cursor: pointer;
+  user-select: all;
+}
+.account-code.expiring { color: var(--warn); }
+.account-right { display: flex; align-items: center; gap: 6px; }
+.ring { width: 22px; height: 22px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 3; }
+.ring .track { stroke: var(--surface-2); }
+.ring .bar { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 0.25s linear; }
+.account.expiring .ring .bar { stroke: var(--warn); }
+.row-menu { display: flex; gap: 2px; }
+.row-menu button { border: none; background: none; padding: 4px; color: var(--muted); border-radius: 6px; font-size: 13px; }
+.row-menu button:hover { background: var(--surface-2); color: var(--text); }
+.bottom-bar { padding-top: 4px; }
+.empty { color: var(--muted); }
+
+/* Add account */
+.scan-buttons { display: flex; flex-direction: column; gap: 8px; }
+
+/* Fixed band under the header: never scrolls, never hidden by a preview. */
+#capture-actions {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.dropzone {
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface);
+}
+.dropzone.over { border-color: var(--accent); background: var(--surface-2); }
+.dropzone span { font-size: 12px; line-height: 1.6; }
+.canvas-holder { position: relative; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-2); line-height: 0; }
+#shot { max-width: 100%; display: block; cursor: crosshair; touch-action: none; }
+.selection { position: absolute; border: 2px solid var(--accent); background: rgba(47, 111, 237, 0.15); pointer-events: none; }
+.row-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.row-buttons button { flex: 1; min-width: 120px; }
+.hint { color: var(--muted); font-size: 12px; margin: 0; }
+.status { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-2); }
+.status.error { color: var(--danger); }
+.status.ok { color: var(--ok); }
+.error { color: var(--danger); font-size: 12px; margin: 0; }
+
+.candidates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.candidate { display: flex; gap: 8px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+.candidate input { width: auto; margin-top: 3px; }
+.candidate .meta { font-size: 11px; color: var(--muted); }
+.candidate.dup .meta { color: var(--warn); }
+
+#manual-details { border-top: 1px solid var(--border); padding-top: 10px; }
+#manual-details summary { cursor: pointer; color: var(--muted); }
+#manual-details form { margin-top: 10px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* Settings */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.card.danger { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+.about { color: var(--muted); font-size: 11px; text-align: center; margin: 0; line-height: 1.6; }
+
+/* Sits outside <main>, so it stays at the bottom whatever is scrolling. */
+.app-footer {
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 7px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.app-footer strong { color: var(--text); font-weight: 600; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  z-index: 20;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.toast[hidden] { display: none; }

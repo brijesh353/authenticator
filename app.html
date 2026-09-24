@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Snap Authenticator</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" class="logo" aria-hidden="true">
+          <path d="M12 2 4 5.5v6c0 4.6 3.2 8.9 8 10.5 4.8-1.6 8-5.9 8-10.5v-6L12 2Z" />
+          <circle cx="12" cy="10.5" r="2.6" class="cut" />
+          <path d="M12 12.6v4.2" class="cut-stroke" />
+        </svg>
+        <span>Snap Authenticator</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-expand" class="icon-btn" title="Open in a full tab">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
+        </button>
+        <button id="btn-lock" class="icon-btn" title="Lock now" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Outside <main>, which scrolls: these buttons must never scroll away
+         or hide behind a preview. Shown only on the add screen. -->
+    <div id="capture-actions" class="scan-buttons" hidden>
+      <button id="btn-capture" class="primary wide">Screenshot this tab &amp; scan</button>
+    </div>
+
+    <main>
+      <!-- Unlock -->
+      <section id="view-unlock" class="view" hidden>
+        <div class="centered">
+          <svg viewBox="0 0 24 24" class="big-icon" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+          <h2>Vault locked</h2>
+          <form id="form-unlock" class="stack">
+            <input type="password" id="unlock-pass" placeholder="Passphrase" autocomplete="current-password" required />
+            <button type="submit" class="primary">Unlock</button>
+          </form>
+          <p class="error" id="unlock-error" hidden></p>
+        </div>
+      </section>
+
+      <!-- Account list -->
+      <section id="view-list" class="view" hidden>
+        <div class="search-row">
+          <input type="search" id="search" placeholder="Search accounts" autocomplete="off" />
+        </div>
+        <ul id="account-list" class="accounts"></ul>
+        <div id="empty-state" class="centered empty" hidden>
+          <svg viewBox="0 0 24 24" class="big-icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M14 14h3v3h-3zM18 18h3v3h-3z" /></svg>
+          <h2>No accounts yet</h2>
+          <p>Add your first account from a screenshot of a QR code.</p>
+        </div>
+        <div class="bottom-bar">
+          <button id="btn-add" class="primary wide">Add account</button>
+        </div>
+      </section>
+
+      <!-- Add account -->
+      <section id="view-add" class="view" hidden>
+        <div class="subhead">
+          <button class="link-btn back" data-back>&larr; Back</button>
+          <h2>Add account</h2>
+        </div>
+
+        <div id="scan-intro">
+          <div class="scan-buttons">
+            <button id="btn-choose" class="wide">Choose image files…</button>
+          </div>
+          <div id="dropzone" class="dropzone">
+            <strong>Drop images here</strong>
+            <span>or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste a screenshot<br />(Windows: <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> to snip first)</span>
+          </div>
+          <p class="hint" id="paste-hint"></p>
+        </div>
+
+        <div id="shot-wrap" hidden>
+          <div class="canvas-holder">
+            <canvas id="shot"></canvas>
+            <div id="selection" class="selection" hidden></div>
+          </div>
+          <p class="hint" id="shot-hint">Drag a box around the QR code if it was not found automatically.</p>
+          <div class="row-buttons">
+            <button id="btn-scan-selection" disabled>Scan selection</button>
+            <button id="btn-rescan" hidden>Scan whole image</button>
+            <button id="btn-discard">Use another image</button>
+          </div>
+        </div>
+
+        <p id="scan-status" class="status" hidden></p>
+        <!-- Sits outside #scan-intro so it is reachable once a screenshot is
+             on screen, which is exactly when activeTab tends to expire. -->
+        <button id="btn-grant-capture" class="primary wide" hidden>Allow screenshots on any site</button>
+
+        <div id="candidates-wrap" hidden>
+          <h3>Found accounts</h3>
+          <ul id="candidates" class="candidates"></ul>
+          <button id="btn-add-selected" class="primary wide">Add selected</button>
+        </div>
+
+        <details id="manual-details">
+          <summary>Enter a key manually</summary>
+          <form id="form-manual" class="stack">
+            <label>Issuer <input type="text" id="m-issuer" placeholder="GitHub" /></label>
+            <label>Account name <input type="text" id="m-name" placeholder="you@example.com" /></label>
+            <label>Secret key <input type="text" id="m-secret" placeholder="JBSWY3DPEHPK3PXP" required spellcheck="false" /></label>
+            <div class="grid-3">
+              <label>Type
+                <select id="m-type">
+                  <option value="totp">Time (TOTP)</option>
+                  <option value="hotp">Counter (HOTP)</option>
+                </select>
+              </label>
+              <label>Algorithm
+                <select id="m-algorithm">
+                  <option>SHA1</option>
+                  <option>SHA256</option>
+                  <option>SHA512</option>
+                </select>
+              </label>
+              <label>Digits
+                <select id="m-digits">
+                  <option>6</option>
+                  <option>7</option>
+                  <option>8</option>
+                </select>
+              </label>
+            </div>
+            <label id="m-period-label">Period (seconds) <input type="number" id="m-period" value="30" min="5" max="300" /></label>
+            <label id="m-counter-label" hidden>Counter <input type="number" id="m-counter" value="0" min="0" /></label>
+            <p class="error" id="manual-error" hidden></p>
+            <button type="submit" class="primary">Add account</button>
+          </form>
+        </details>
+      </section>
+
+      <!-- Settings -->
+      <section id="view-settings" class="view" hidden>
+        <div class="subhead">
+          <button class="link-btn back" data-back>&larr; Back</button>
+          <h2>Settings</h2>
+        </div>
+
+        <div class="card">
+          <h3>Passphrase</h3>
+          <p class="hint" id="pass-state"></p>
+          <form id="form-pass" class="stack">
+            <input type="password" id="pass-current" placeholder="Current passphrase" autocomplete="current-password" hidden />
+            <input type="password" id="pass-new" placeholder="New passphrase (min 6 characters)" autocomplete="new-password" />
+            <input type="password" id="pass-confirm" placeholder="Repeat new passphrase" autocomplete="new-password" />
+            <div class="row-buttons">
+              <button type="submit" class="primary" id="btn-save-pass">Set passphrase</button>
+              <button type="button" id="btn-remove-pass" hidden>Remove passphrase</button>
+            </div>
+            <p class="error" id="pass-error" hidden></p>
+          </form>
+          <label id="autolock-label" hidden>Auto-lock after
+            <select id="autolock"></select>
+          </label>
+        </div>
+
+        <div class="card">
+          <h3>Backup</h3>
+          <label>Backup passphrase
+            <input type="password" id="backup-pass" placeholder="Used to encrypt or open a backup" autocomplete="off" />
+          </label>
+          <div class="row-buttons">
+            <button id="btn-export-encrypted" class="primary">Download encrypted backup</button>
+          </div>
+          <p class="hint">
+            The encrypted backup needs this passphrase to restore - there is no way to recover it.
+            It is independent of the passphrase that locks the extension.
+          </p>
+
+          <details id="plain-export">
+            <summary>Plain-text exports</summary>
+            <p class="hint">
+              These files hold your secrets unencrypted: anyone who opens one can generate your codes.
+              Use them only to move accounts into another authenticator, then delete them.
+            </p>
+            <div class="row-buttons">
+              <button id="btn-export-txt">Download otpauth URIs</button>
+              <button id="btn-export-json">Download JSON</button>
+            </div>
+          </details>
+
+          <label>Import
+            <textarea id="import-text" rows="3" placeholder="Paste otpauth:// lines, an encrypted backup, or JSON"></textarea>
+          </label>
+          <div class="row-buttons">
+            <button id="btn-import-text">Import from text</button>
+            <button id="btn-import-file">Import from file…</button>
+          </div>
+          <p class="status" id="backup-status" hidden></p>
+        </div>
+
+        <div class="card danger">
+          <h3>Danger zone</h3>
+          <div class="row-buttons">
+            <button id="btn-erase" class="danger-btn">Erase all accounts</button>
+          </div>
+        </div>
+
+        <p class="about">Codes are generated locally. Nothing is ever sent over the network.<br />QR decoding by jsQR (Apache-2.0).</p>
+      </section>
+    </main>
+
+    <footer class="app-footer">Created by <strong>Brijesh</strong></footer>
+
+    <input type="file" id="file-input" accept="image/*" multiple hidden />
+    <input type="file" id="backup-input" accept=".txt,.json,text/plain,application/json" hidden />
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="lib/jsQR.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
