@@ -32,10 +32,18 @@ function showView(name) {
   for (const section of document.querySelectorAll(".view")) {
     section.hidden = section.id !== `view-${name}`;
   }
-  // The capture band lives outside <main>, so it is toggled per view.
+  // The capture band and the search box live outside <main>, so they are
+  // toggled per view rather than by being inside one.
   $("capture-actions").hidden = name !== "add" || TABBED;
+  updateSearchVisibility();
   if (name === "list") startTicking();
   else stopTicking();
+}
+
+// Only worth showing once the list is long enough to need it.
+function updateSearchVisibility() {
+  const onList = !$("view-list").hidden;
+  $("search-row").hidden = !onList || state.accounts.length < 6;
 }
 
 let toastTimer = null;
@@ -153,7 +161,7 @@ function renderList() {
   }
   $("empty-state").hidden = state.accounts.length > 0;
   $("account-list").hidden = state.accounts.length === 0;
-  $("search").parentElement.hidden = state.accounts.length < 6;
+  updateSearchVisibility();
   tick();
 }
 

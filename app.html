@@ -16,6 +16,11 @@
         </svg>
         <span>Authenticator Code</span>
       </div>
+      <!-- Shares the header row with the action icons, so the panel does not
+           spend two rows on chrome. Shown on the account list only. -->
+      <div class="search-row" id="search-row" hidden>
+        <input type="search" id="search" placeholder="Search accounts" autocomplete="off" />
+      </div>
       <div class="topbar-actions">
         <button id="btn-expand" class="icon-btn" title="Open in a full tab">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
@@ -51,9 +56,6 @@
 
       <!-- Account list -->
       <section id="view-list" class="view" hidden>
-        <div class="search-row">
-          <input type="search" id="search" placeholder="Search accounts" autocomplete="off" />
-        </div>
         <ul id="account-list" class="accounts"></ul>
         <div id="empty-state" class="centered empty" hidden>
           <svg viewBox="0 0 24 24" class="big-icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M14 14h3v3h-3zM18 18h3v3h-3z" /></svg>

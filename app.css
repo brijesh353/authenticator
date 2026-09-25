@@ -72,7 +72,7 @@ body.panel main { overflow-y: auto; }
 /* Chrome draws its own title bar above the side panel, so repeating the name
    here would show it twice. Keep only the action icons. */
 body.panel .brand { display: none; }
-body.panel .topbar { justify-content: flex-end; padding: 5px 8px; }
+body.panel .topbar { justify-content: flex-end; padding: 6px 10px; }
 body.panel .account { gap: 6px; padding: 10px; }
 body.panel .account-code { font-size: clamp(15px, 5vw, 21px); }
 body.panel .row-buttons button { min-width: 0; }
@@ -134,7 +134,7 @@ kbd {
   top: 0;
   z-index: 5;
 }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.brand { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
 .logo { width: 20px; height: 20px; fill: var(--accent); stroke: none; }
 .logo .cut { fill: var(--surface); }
 .logo .cut-stroke { stroke: var(--surface); stroke-width: 2; fill: none; stroke-linecap: round; }
@@ -159,7 +159,9 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
 
 /* Account list */
-.search-row { position: sticky; top: 0; }
+/* Sits in the header row, between the brand and the action icons. */
+.search-row { flex: 1 1 auto; min-width: 0; }
+.search-row input { padding: 6px 10px; }
 .accounts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; }
 .account {
   display: grid;
