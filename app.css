@@ -69,6 +69,10 @@ body.panel {
   overflow: hidden;
 }
 body.panel main { overflow-y: auto; }
+/* Chrome draws its own title bar above the side panel, so repeating the name
+   here would show it twice. Keep only the action icons. */
+body.panel .brand { display: none; }
+body.panel .topbar { justify-content: flex-end; padding: 5px 8px; }
 body.panel .account { gap: 6px; padding: 10px; }
 body.panel .account-code { font-size: clamp(15px, 5vw, 21px); }
 body.panel .row-buttons button { min-width: 0; }

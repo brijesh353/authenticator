@@ -1,4 +1,4 @@
-# Snap Authenticator
+# Authenticator Code
 
 A Chrome extension (Manifest V3) that generates two-factor codes and lets you add
 accounts by **screenshot** — capture the tab showing a QR code, paste a Windows
@@ -26,7 +26,7 @@ Needs Chrome 116 or newer (for the side panel API).
 | Screenshot the current tab | Open the panel on the page showing the QR code → **Screenshot this tab & scan**. |
 | Paste a snip | `Win`+`Shift`+`S` to snip, then `Ctrl`+`V` in the add screen. The panel survives the snipping tool, so no need to open a tab first. |
 | Image files | **Choose image files…**, or drop them onto the drop zone. Several at once is fine — drop all of an export's QR screenshots together and every account arrives in one pass. |
-| Right-click a QR image on a page | **Scan QR code with Snap Authenticator** in the context menu. |
+| Right-click a QR image on a page | **Scan QR code with Authenticator Code** in the context menu. |
 | Type the key | **Enter a key manually** at the bottom of the add screen. |
 
 ### Multi-part exports

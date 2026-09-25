@@ -1043,7 +1043,7 @@ function wireEvents() {
       const accounts = await vault.loadAccounts();
       const envelope = await encryptBackup(accounts, $("backup-pass").value);
       download(
-        `snap-authenticator-${stamp()}.encrypted.json`,
+        `authenticator-code-${stamp()}.encrypted.json`,
         JSON.stringify(envelope, null, 2),
         "application/json"
       );
@@ -1061,7 +1061,7 @@ function wireEvents() {
     try {
       const accounts = await vault.loadAccounts();
       if (!accounts.length) throw new Error("No accounts to export.");
-      download(`snap-authenticator-${stamp()}.txt`, accounts.map(buildOtpauth).join("\n") + "\n");
+      download(`authenticator-code-${stamp()}.txt`, accounts.map(buildOtpauth).join("\n") + "\n");
       setStatus($("backup-status"), `Exported ${accounts.length} accounts.`, "ok");
     } catch (error) {
       setStatus($("backup-status"), error.message, "error");
@@ -1073,7 +1073,7 @@ function wireEvents() {
       const accounts = await vault.loadAccounts();
       if (!accounts.length) throw new Error("No accounts to export.");
       const payload = { app: "snap-authenticator", version: 1, exported: new Date().toISOString(), accounts };
-      download(`snap-authenticator-${stamp()}.json`, JSON.stringify(payload, null, 2), "application/json");
+      download(`authenticator-code-${stamp()}.json`, JSON.stringify(payload, null, 2), "application/json");
       setStatus($("backup-status"), `Exported ${accounts.length} accounts.`, "ok");
     } catch (error) {
       setStatus($("backup-status"), error.message, "error");

@@ -17,7 +17,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: MENU_ID,
-      title: "Scan QR code with Snap Authenticator",
+      title: "Scan QR code with Authenticator Code",
       contexts: ["image"],
     });
   });
