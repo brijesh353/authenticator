@@ -248,6 +248,9 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .card h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .card.danger { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+/* A checkbox must not stretch the way the form inputs do. */
+.check-row { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--text); cursor: pointer; }
+.check-row input { width: auto; margin: 0; flex: 0 0 auto; }
 .about { color: var(--muted); font-size: 11px; text-align: center; margin: 0; line-height: 1.6; }
 
 /* Sits outside <main>, so it stays at the bottom whatever is scrolling. */

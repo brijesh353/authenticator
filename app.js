@@ -4,6 +4,7 @@ import { generate, periodInfo, formatCode } from "./lib/totp.js";
 import { parseOtpauth, buildOtpauth, normalizeAccount, displayName, accountKey } from "./lib/otpauth.js";
 import { isMigrationUri, parseMigration } from "./lib/migration.js";
 import { encryptBackup, decryptBackup, isEncryptedBackup } from "./lib/backup.js";
+import { readSyncStatus, readSyncBackup, clearSyncBackup } from "./lib/syncbackup.js";
 import { loadBitmap, scanBitmap } from "./lib/qrscan.js";
 
 const $ = (id) => document.getElementById(id);
@@ -791,6 +792,55 @@ async function importText(text, passphrase = "") {
   return { added: fresh.length, skipped: found.length - fresh.length };
 }
 
+/* ----------------------------------------------------------- auto backup */
+
+function describeWhen(iso) {
+  if (!iso) return "never";
+  const then = new Date(iso);
+  const minutes = Math.round((Date.now() - then.getTime()) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  return then.toLocaleDateString();
+}
+
+async function renderSyncCard() {
+  const meta = await vault.getMeta();
+  const descriptor = await readSyncStatus();
+  $("sync-toggle").checked = Boolean(meta.syncBackup);
+
+  const parts = [];
+  if (meta.syncLastError) {
+    parts.push(`Last backup failed: ${meta.syncLastError}`);
+  } else if (meta.syncBackup && descriptor) {
+    const kb = (descriptor.bytes / 1024).toFixed(1);
+    parts.push(
+      `Backed up ${describeWhen(descriptor.updated)} · ${descriptor.count} account${descriptor.count === 1 ? "" : "s"} · ${kb} KB of encrypted data.`
+    );
+  } else if (meta.syncBackup) {
+    parts.push("Waiting for the first backup.");
+  } else if (descriptor) {
+    parts.push(`Chrome Sync holds a backup from ${describeWhen(descriptor.updated)} (${descriptor.count} accounts).`);
+  } else if (!meta.encrypted) {
+    parts.push("Set a passphrase above first - only encrypted data is ever sent to Chrome Sync.");
+  } else {
+    parts.push("Off. Only the encrypted blob would be sent; Chrome never sees your secrets.");
+  }
+  $("sync-state").textContent = parts.join(" ");
+  $("btn-sync-restore").hidden = !descriptor;
+}
+
+async function restoreFromSync(passphrase) {
+  const backup = await readSyncBackup();
+  const accounts = await vault.decryptBackupBlob(backup.kdf, backup.blob, passphrase);
+  const existing = new Set(state.accounts.map(accountKey));
+  const fresh = accounts.filter((account) => !existing.has(accountKey(account)));
+  state.accounts = await vault.addAccounts(fresh);
+  renderList();
+  return { added: fresh.length, skipped: accounts.length - fresh.length };
+}
+
 /* --------------------------------------------------------------- settings */
 
 async function renderSettings() {
@@ -815,7 +865,11 @@ async function renderSettings() {
   select.value = String(status.autoLockMinutes);
   $("pass-error").hidden = true;
   $("backup-pass").value = ""; // never leave a passphrase sitting in the field
+  $("sync-pass").value = "";
+  $("sync-restore-row").hidden = true;
   setStatus($("backup-status"), "");
+  setStatus($("sync-status"), "");
+  await renderSyncCard();
 }
 
 /* ------------------------------------------------------------------- boot */
@@ -1046,6 +1100,54 @@ function wireEvents() {
     toast("Auto-lock updated");
   });
 
+  $("sync-toggle").addEventListener("change", async (event) => {
+    const wanted = event.target.checked;
+    setStatus($("sync-status"), "");
+    try {
+      await vault.setSyncBackupEnabled(wanted);
+      setStatus(
+        $("sync-status"),
+        wanted
+          ? "Auto backup is on. Every change is mirrored to Chrome Sync, encrypted."
+          : "Auto backup is off and the copy in Chrome Sync has been deleted.",
+        "ok"
+      );
+    } catch (error) {
+      event.target.checked = !wanted; // the toggle must reflect what actually happened
+      setStatus($("sync-status"), error.message, "error");
+    }
+    await renderSyncCard();
+  });
+
+  $("btn-sync-restore").addEventListener("click", () => {
+    $("sync-restore-row").hidden = false;
+    setStatus($("sync-status"), "");
+    $("sync-pass").focus();
+  });
+
+  $("btn-sync-restore-cancel").addEventListener("click", () => {
+    $("sync-restore-row").hidden = true;
+    $("sync-pass").value = "";
+  });
+
+  $("btn-sync-restore-go").addEventListener("click", async () => {
+    setStatus($("sync-status"), "Restoring…");
+    try {
+      const result = await restoreFromSync($("sync-pass").value);
+      $("sync-pass").value = "";
+      $("sync-restore-row").hidden = true;
+      const skipped = result.skipped ? `, skipped ${result.skipped} already here` : "";
+      setStatus(
+        $("sync-status"),
+        `Restored ${result.added} account${result.added === 1 ? "" : "s"}${skipped}.`,
+        "ok"
+      );
+      await renderSyncCard();
+    } catch (error) {
+      setStatus($("sync-status"), error.message, "error");
+    }
+  });
+
   $("btn-export-encrypted").addEventListener("click", async () => {
     try {
       const accounts = await vault.loadAccounts();
@@ -1123,13 +1225,14 @@ function wireEvents() {
     const button = event.currentTarget;
     if (button.dataset.armed !== "1") {
       button.dataset.armed = "1";
-      button.textContent = "Click again to erase everything";
+      button.textContent = "Click again to erase everything, sync backup included";
       setTimeout(() => {
         button.dataset.armed = "0";
         button.textContent = "Erase all accounts";
       }, 5000);
       return;
     }
+    await clearSyncBackup(); // leaving ciphertext in the Google account would betray "erase everything"
     await chrome.storage.local.clear();
     await chrome.storage.session.clear();
     state.accounts = [];

@@ -87,6 +87,28 @@ cleared when Chrome restarts; auto-lock clears it sooner (default 15 minutes).
 Forgetting the passphrase means the accounts cannot be recovered — export a
 backup first.
 
+## Auto backup (Chrome Sync)
+
+**Settings → Auto backup** mirrors the vault into `chrome.storage.sync` after
+every change — adding, renaming or deleting an account, or advancing an HOTP
+counter. Sign into Chrome on another machine, install the extension, and
+**Restore from Chrome Sync** brings the accounts back from the passphrase alone.
+
+What travels is exactly the ciphertext already sitting in local storage: the
+AES-256-GCM blob plus the PBKDF2 salt and iteration count needed to re-derive
+the key. Chrome and Google hold an opaque blob — never a secret, an issuer or
+an account name. Because of that, **auto backup requires the passphrase lock**;
+switching it on without one is refused rather than syncing plaintext.
+
+Sync caps one item at 8 KB and the whole area at 100 KB, so the ciphertext is
+split across numbered chunks and reassembled on restore. That fits roughly
+**250 accounts**; beyond it the backup stops and says so, and the downloadable
+encrypted backup takes over. A failed backup never costs you the change that
+triggered it — the account is saved locally either way.
+
+Turning auto backup off, removing the passphrase, or erasing all accounts also
+deletes the copy held in Chrome Sync.
+
 ## Backup
 
 **Settings → Backup → Download encrypted backup** writes a
@@ -149,6 +171,7 @@ lib/migration.js   Google Authenticator otpauth-migration:// protobuf decoder
 lib/qrscan.js      multi-scale, multi-code QR scanning of an image or region
 lib/vault.js       storage, AES-GCM encryption, lock state
 lib/backup.js      passphrase-encrypted backup files (AES-256-GCM + PBKDF2)
+lib/syncbackup.js  chunked mirror of the encrypted vault in chrome.storage.sync
 lib/jsQR.js        jsQR 1.4.0, vendored (Apache-2.0, see lib/jsQR.LICENSE.txt)
 ```
 

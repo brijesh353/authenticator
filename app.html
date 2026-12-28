@@ -172,6 +172,26 @@
         </div>
 
         <div class="card">
+          <h3>Auto backup</h3>
+          <label class="check-row">
+            <input type="checkbox" id="sync-toggle" />
+            <span>Back up to Chrome Sync after every change</span>
+          </label>
+          <p class="hint" id="sync-state"></p>
+          <div class="row-buttons">
+            <button id="btn-sync-restore">Restore from Chrome Sync</button>
+          </div>
+          <div id="sync-restore-row" class="stack" hidden>
+            <input type="password" id="sync-pass" placeholder="Passphrase used on the other device" autocomplete="off" />
+            <div class="row-buttons">
+              <button id="btn-sync-restore-go" class="primary">Restore accounts</button>
+              <button id="btn-sync-restore-cancel">Cancel</button>
+            </div>
+          </div>
+          <p class="status" id="sync-status" hidden></p>
+        </div>
+
+        <div class="card">
           <h3>Backup</h3>
           <label>Backup passphrase
             <input type="password" id="backup-pass" placeholder="Used to encrypt or open a backup" autocomplete="off" />
