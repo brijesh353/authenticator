@@ -1,1 +1,12 @@
 *.zip
+
+# Never commit exported accounts: these files hold real 2FA secrets
+# (the plain exports in clear text).
+authenticator-code-*.json
+authenticator-code-*.txt
+*.encrypted.json
+
+# Local dev leftovers
+node_modules/
+package-lock.json
+.DS_Store
