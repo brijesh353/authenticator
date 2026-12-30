@@ -136,7 +136,7 @@ accounts you already have.
 
 | Permission | Why |
 | --- | --- |
-| `storage` | Saves accounts and settings locally. |
+| `storage` | Saves accounts and settings locally, and — only when you switch auto backup on — mirrors the encrypted blob into Chrome Sync. |
 | `activeTab` | Lets **Screenshot this tab** capture the visible tab, only after you click the extension. |
 | `scripting` | Reads an image you right-clicked, inside that page. |
 | `contextMenus` | Adds the "Scan QR code" entry on images. |
