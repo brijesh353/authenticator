@@ -816,28 +816,52 @@ async function renderSyncCard() {
   } else if (meta.syncBackup && descriptor) {
     const kb = (descriptor.bytes / 1024).toFixed(1);
     parts.push(
-      `Backed up ${describeWhen(descriptor.updated)} · ${descriptor.count} account${descriptor.count === 1 ? "" : "s"} · ${kb} KB of encrypted data.`
+      `Backed up ${describeWhen(descriptor.updated)} · ${descriptor.count} account${descriptor.count === 1 ? "" : "s"} · ${kb} KB.`
     );
   } else if (meta.syncBackup) {
     parts.push("Waiting for the first backup.");
   } else if (descriptor) {
     parts.push(`Chrome Sync holds a backup from ${describeWhen(descriptor.updated)} (${descriptor.count} accounts).`);
-  } else if (!meta.encrypted) {
-    parts.push("Set a passphrase above first - only encrypted data is ever sent to Chrome Sync.");
   } else {
-    parts.push("Off. Only the encrypted blob would be sent; Chrome never sees your secrets.");
+    parts.push("Off. Switch on to copy your accounts to Chrome Sync after every change.");
+  }
+
+  // Say plainly what is in the cloud. This must describe the copy that is
+  // actually stored (descriptor.enc), never the local vault's state - those
+  // disagree whenever the passphrase changed after the last backup ran.
+  const cloudEncrypted = descriptor ? descriptor.enc : meta.encrypted;
+  if (meta.syncBackup || descriptor) {
+    parts.push(
+      cloudEncrypted
+        ? "Encrypted with your passphrase: Chrome holds an unreadable blob."
+        : "Stored readable - anyone with your Google account can read these secrets. Set a passphrase above to encrypt them."
+    );
+  }
+  if (descriptor && descriptor.enc !== meta.encrypted && meta.syncBackup) {
+    parts.push("The next change will rewrite it to match your current passphrase setting.");
   }
   $("sync-state").textContent = parts.join(" ");
+  $("sync-state").className = cloudEncrypted || !(meta.syncBackup || descriptor) ? "hint" : "hint warn";
   $("btn-sync-restore").hidden = !descriptor;
 }
 
 async function restoreFromSync(passphrase) {
   const backup = await readSyncBackup();
-  const accounts = await vault.decryptBackupBlob(backup.kdf, backup.blob, passphrase);
+  let accounts;
+  if (backup.enc) {
+    accounts = await vault.decryptBackupBlob(backup.kdf, backup.blob, passphrase);
+  } else {
+    const parsed = JSON.parse(backup.payload);
+    if (!Array.isArray(parsed)) throw new Error("This backup does not contain an account list.");
+    accounts = parsed.map(normalizeAccount);
+  }
   const existing = new Set(state.accounts.map(accountKey));
   const fresh = accounts.filter((account) => !existing.has(accountKey(account)));
   state.accounts = await vault.addAccounts(fresh);
   renderList();
+  // This machine restored from the backup, so it should keep it current too -
+  // otherwise changes made here would never reach the other machines.
+  await vault.setSyncBackupEnabled(true);
   return { added: fresh.length, skipped: accounts.length - fresh.length };
 }
 
@@ -1105,12 +1129,15 @@ function wireEvents() {
     setStatus($("sync-status"), "");
     try {
       await vault.setSyncBackupEnabled(wanted);
+      const meta = await vault.getMeta();
       setStatus(
         $("sync-status"),
         wanted
-          ? "Auto backup is on. Every change is mirrored to Chrome Sync, encrypted."
+          ? meta.encrypted
+            ? "Auto backup is on. Every change is mirrored to Chrome Sync, encrypted with your passphrase."
+            : "Auto backup is on. Every change is mirrored to Chrome Sync - unencrypted, because no passphrase is set."
           : "Auto backup is off and the copy in Chrome Sync has been deleted.",
-        "ok"
+        wanted && !meta.encrypted ? "" : "ok"
       );
     } catch (error) {
       event.target.checked = !wanted; // the toggle must reflect what actually happened
@@ -1119,9 +1146,16 @@ function wireEvents() {
     await renderSyncCard();
   });
 
-  $("btn-sync-restore").addEventListener("click", () => {
-    $("sync-restore-row").hidden = false;
+  $("btn-sync-restore").addEventListener("click", async () => {
     setStatus($("sync-status"), "");
+    const descriptor = await readSyncStatus();
+    if (descriptor && !descriptor.enc) {
+      // Nothing to unlock: restore straight away rather than asking for a
+      // passphrase that was never used.
+      $("btn-sync-restore-go").click();
+      return;
+    }
+    $("sync-restore-row").hidden = false;
     $("sync-pass").focus();
   });
 

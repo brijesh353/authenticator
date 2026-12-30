@@ -89,25 +89,41 @@ backup first.
 
 ## Auto backup (Chrome Sync)
 
-**Settings → Auto backup** mirrors the vault into `chrome.storage.sync` after
-every change — adding, renaming or deleting an account, or advancing an HOTP
-counter. Sign into Chrome on another machine, install the extension, and
-**Restore from Chrome Sync** brings the accounts back from the passphrase alone.
+**Settings → Auto backup** mirrors your accounts into `chrome.storage.sync`
+after every change — adding, renaming or deleting an account, or advancing an
+HOTP counter. Sign into Chrome on another machine, install the extension, and
+**Restore from Chrome Sync** brings them back. A machine that restores starts
+backing up itself, so every machine keeps the copy current.
 
-What travels is exactly the ciphertext already sitting in local storage: the
-AES-256-GCM blob plus the PBKDF2 salt and iteration count needed to re-derive
-the key. Chrome and Google hold an opaque blob — never a secret, an issuer or
-an account name. Because of that, **auto backup requires the passphrase lock**;
-switching it on without one is refused rather than syncing plaintext.
+It works with or without a passphrase, and **what gets stored differs sharply**:
 
-Sync caps one item at 8 KB and the whole area at 100 KB, so the ciphertext is
+| Passphrase | What Chrome Sync holds | Restoring |
+| --- | --- | --- |
+| **Set** | The AES-256-GCM ciphertext already held locally, plus the PBKDF2 salt and iteration count. An opaque blob — no secret, issuer or account name. | Asks for the passphrase |
+| **Not set** | The account list as JSON. **Readable: anyone with access to your Google account can read your 2FA secrets.** | One click, nothing to type |
+
+The Settings card always states which of the two is in the cloud right now, and
+warns in amber while the copy is readable. It reports the state of the *stored*
+copy, not of your local vault — the two differ between changing the passphrase
+and the next backup running.
+
+Changing the passphrase rewrites the backup in the other mode on the next
+change: set one and the readable copy is replaced by ciphertext; remove it and
+the ciphertext is replaced by readable JSON.
+
+Sync caps one item at 8 KB and the whole area at 100 KB, so the payload is
 split across numbered chunks and reassembled on restore. That fits roughly
-**250 accounts**; beyond it the backup stops and says so, and the downloadable
-encrypted backup takes over. A failed backup never costs you the change that
-triggered it — the account is saved locally either way.
+**250–300 accounts**; beyond it the backup stops and says so, and the
+downloadable encrypted backup takes over. A failed backup never costs you the
+change that triggered it — the account is saved locally either way.
 
-Turning auto backup off, removing the passphrase, or erasing all accounts also
-deletes the copy held in Chrome Sync.
+Turning auto backup off, or erasing all accounts, deletes the copy held in
+Chrome Sync.
+
+> One catch for unpacked installs: `chrome.storage.sync` is keyed per extension
+> ID, and an unpacked extension's ID comes from its folder path. A second
+> machine therefore sees an empty backup unless the extension sits at the same
+> path, or the manifest carries a fixed `key`.
 
 ## Backup
 
